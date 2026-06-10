@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Premium CGPA Calculator</title>
+
+<style>
+*{
+margin:0;
+padding:0;
+box-sizing:border-box;
+font-family:'Segoe UI',sans-serif;
+}
+
+body{
+background:linear-gradient(135deg,#667eea,#764ba2);
+min-height:100vh;
+padding:20px;
+transition:.4s;
+}
+
+.dark{
+background:#111;
+color:#fff;
+}
+
+.container{
+max-width:1100px;
+margin:auto;
+background:rgba(255,255,255,.95);
+padding:25px;
+border-radius:20px;
+box-shadow:0 10px 30px rgba(0,0,0,.2);
+}
+
+.dark .container{
+background:#1f1f1f;
+}
+
+h1{
+text-align:center;
+margin-bottom:20px;
+}
+
+.card{
+background:#f8f9fa;
+padding:20px;
+border-radius:15px;
+margin-bottom:20px;
+}
+
+.dark .card{
+background:#2b2b2b;
+}
+
+.row{
+display:flex;
+gap:10px;
+flex-wrap:wrap;
+}
+
+input,select{
+flex:1;
+padding:12px;
+border:2px solid #ddd;
+border-radius:10px;
+font-size:15px;
+}
+
+button{
+padding:12px 20px;
+border:none;
+border-radius:10px;
+cursor:pointer;
+background:#667eea;
+color:white;
+font-weight:bold;
+}
+
+button:hover{
+opacity:.9;
+}
+
+table{
+width:100%;
+margin-top:15px;
+border-collapse:collapse;
+}
+
+th,td{
+padding:12px;
+border-bottom:1px solid #ddd;
+text-align:center;
+}
+
+th{
+background:#667eea;
+color:white;
+}
+
+.stats{
+display:grid;
+grid-template-columns:repeat(auto-fit,minmax(200px,1fr));
+gap:15px;
+margin-top:20px;
+}
+
+.box{
+background:#667eea;
+color:white;
+padding:20px;
+border-radius:15px;
+text-align:center;
+}
+
+.big{
+font-size:32px;
+font-weight:bold;
+margin-top:10px;
+}
+
+.delete{
+background:red;
+}
+
+.toggle{
+float:right;
+}
+
+@media(max-width:768px){
+.row{
+flex-direction:column;
+}
+}
+</style>
+</head>
+<body>
+
+<div class="container">
+
+<button class="toggle" onclick="toggleDark()">🌙 Dark Mode</button>
+
+<h1>🎓 Premium CGPA Calculator</h1>
+
+<div class="card">
+<h3>Add Subject</h3><br>
+
+<div class="row">
+<input type="text" id="subject" placeholder="Subject Name">
+
+<select id="grade">
+<option value="10">O (10)</option>
+<option value="9">A+ (9)</option>
+<option value="8">A (8)</option>
+<option value="7">B+ (7)</option>
+<option value="6">B (6)</option>
+<option value="5">C (5)</option>
+<option value="0">RA (0)</option>
+</select>
+
+<input type="number" id="credit" placeholder="Credits">
+
+<button onclick="addSubject()">Add</button>
+</div>
+
+<table>
+<thead>
+<tr>
+<th>Subject</th>
+<th>Grade</th>
+<th>Credits</th>
+<th>Points</th>
+<th>Action</th>
+</tr>
+</thead>
+<tbody id="tbody"></tbody>
+</table>
+</div>
+
+<div class="card">
+<button onclick="calculateCGPA()">Calculate CGPA</button>
+<button onclick="resetData()">Reset</button>
+</div>
+
+<div class="stats">
+<div class="box">
+Current CGPA
+<div class="big" id="cgpa">0.00</div>
+</div>
+
+<div class="box">
+Total Credits
+<div class="big" id="credits">0</div>
+</div>
+
+<div class="box">
+Percentage
+<div class="big" id="percentage">0%</div>
+</div>
+</div>
+
+<br>
+
+<div class="card">
+<h3>🎯 Target CGPA Predictor</h3>
+<br>
+
+<div class="row">
+<input type="number" id="currentCgpa" step="0.01" placeholder="Current CGPA">
+
+<input type="number" id="completedCredits" placeholder="Completed Credits">
+
+<input type="number" id="targetCgpa" step="0.01" placeholder="Target CGPA">
+
+<input type="number" id="futureCredits" placeholder="Future Credits">
+
+<button onclick="predict()">Predict</button>
+</div>
+
+<br>
+
+<h2 id="prediction">Result will appear here</h2>
+
+</div>
+
+</div>
+
+<script>
+
+let subjects = JSON.parse(localStorage.getItem("subjects")) || [];
+
+render();
+
+function save(){
+localStorage.setItem("subjects",JSON.stringify(subjects));
+}
+
+function addSubject(){
+
+let subject=document.getElementById("subject").value;
+let grade=document.getElementById("grade");
+
+let gradePoint=parseFloat(grade.value);
+let gradeText=grade.options[grade.selectedIndex].text;
+
+let credit=parseFloat(document.getElementById("credit").value);
+
+if(subject=="" || !credit){
+alert("Fill all fields");
+return;
+}
+
+subjects.push({
+subject,
+gradeText,
+gradePoint,
+credit
+});
+
+save();
+render();
+
+document.getElementById("subject").value="";
+document.getElementById("credit").value="";
+}
+
+function render(){
+
+let html="";
+
+subjects.forEach((s,index)=>{
+
+html+=`
+<tr>
+<td>${s.subject}</td>
+<td>${s.gradeText}</td>
+<td>${s.credit}</td>
+<td>${s.gradePoint*s.credit}</td>
+<td>
+<button class="delete"
+onclick="removeSubject(${index})">
+Delete
+</button>
+</td>
+</tr>
+`;
+
+});
+
+document.getElementById("tbody").innerHTML=html;
+
+updateStats();
+}
+
+function removeSubject(index){
+subjects.splice(index,1);
+save();
+render();
+}
+
+function calculateCGPA(){
+updateStats();
+}
+
+function updateStats(){
+
+let totalCredits=0;
+let totalPoints=0;
+
+subjects.forEach(s=>{
+totalCredits+=s.credit;
+totalPoints+=s.credit*s.gradePoint;
+});
+
+let cgpa=0;
+
+if(totalCredits>0){
+cgpa=(totalPoints/totalCredits);
+}
+
+document.getElementById("cgpa").innerText=cgpa.toFixed(2);
+
+document.getElementById("credits").innerText=totalCredits;
+
+let percentage=((cgpa-0.5)*10).toFixed(2);
+
+if(percentage<0) percentage=0;
+
+document.getElementById("percentage").innerText=
+percentage+"%";
+}
+
+function resetData(){
+
+if(confirm("Delete all subjects?")){
+
+subjects=[];
+
+save();
+
+render();
+
+document.getElementById("cgpa").innerText="0.00";
+
+document.getElementById("credits").innerText="0";
+
+document.getElementById("percentage").innerText="0%";
+}
+}
+
+function toggleDark(){
+document.body.classList.toggle("dark");
+}
+
+function predict(){
+
+let current=
+parseFloat(document.getElementById("currentCgpa").value);
+
+let completed=
+parseFloat(document.getElementById("completedCredits").value);
+
+let target=
+parseFloat(document.getElementById("targetCgpa").value);
+
+let future=
+parseFloat(document.getElementById("futureCredits").value);
+
+if(
+isNaN(current) ||
+isNaN(completed) ||
+isNaN(target) ||
+isNaN(future)
+){
+alert("Fill all fields");
+return;
+}
+
+let needed=
+((target*(completed+future))
+-(current*completed))/future;
+
+document.getElementById("prediction").innerHTML=
+`Required GPA in future semesters:
+<b>${needed.toFixed(2)}</b>`;
+}
+
+updateStats();
+
+</script>
+
+</body>
+</html>
